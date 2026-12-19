@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Người Gác Đồng Bằng — Game đa dạng sinh học ĐBSCL</title>
+<style>
+:root{--bg:#eef7ee;--card:#fff;--ink:#17301f;--muted:#55705d;--green:#1e7a46;--green2:#35a35f;--amber:#e8a13a;--blue:#2b7fb8;--red:#d9534f;--radius:20px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#dff2e2,var(--bg));color:var(--ink);min-height:100dvh;display:flex;justify-content:center;padding:16px}
+main{width:min(680px,100%)}
+header{text-align:center;margin:8px 0 14px}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.15}
+.sub{color:var(--muted);margin-top:6px;font-size:15px}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.hud span{background:var(--card);border:1px solid #cfe5d4;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:#d7ead9;border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--green2));width:100%;transition:width .2s linear}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 10px 30px rgba(23,48,31,.12);padding:28px 20px;text-align:center;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.emoji{font-size:96px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
+.name{font-size:clamp(24px,5vw,32px);font-weight:800}
+.latin{font-style:italic;color:var(--muted)}
+.hint{color:var(--muted);font-size:15px;max-width:46ch}
+.fact{min-height:44px;font-size:15px;background:#f2faf3;border:1px solid #d7ead9;border-radius:14px;padding:10px 14px;width:100%}
+.fact:empty{visibility:hidden}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+button{font:inherit;font-weight:700;border:0;border-radius:16px;padding:16px 8px;cursor:pointer;min-height:56px;color:#fff;transition:transform .08s,filter .15s}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.b1{background:var(--green)}.b2{background:var(--amber);color:#3a2703}.b3{background:var(--blue)}
+button small{display:block;font-weight:500;opacity:.85;font-size:12px;margin-top:2px}
+.primary{background:var(--green);width:100%;font-size:18px;margin-top:14px}
+.ghost{background:#fff;color:var(--green);border:2px solid var(--green);width:100%;margin-top:10px}
+.hidden{display:none!important}
+.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
+.shake{animation:shake .35s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.pop,.shake{animation:none}.bar i{transition:none}}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:16px}
+@media(max-width:480px){.emoji{font-size:76px}.choices{gap:8px}button{padding:14px 4px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🌿 Người Gác Đồng Bằng</h1>
+<p class="sub">Đưa mỗi loài về đúng sinh cảnh của nó ở Đồng bằng sông Cửu Long. Đúng liên tiếp để nhân điểm combo!</p>
+</header>
+
+<section id="screen-start" class="card">
+<div class="emoji" aria-hidden="true">🦩</div>
+<p class="name">Sẵn sàng chưa, người gác?</p>
+<p class="hint">90 giây, 3 mạng. Mỗi loài hiện lên, chọn <b>Rừng tràm</b>, <b>Đồng lúa</b> hoặc <b>Sông nước</b>. Phím <b>1 · 2 · 3</b> hoặc chạm nút. Đạt cấp 5 là thắng!</p>
+<p class="hint" id="best-start"></p>
+<button class="primary" id="btn-start">▶ Bắt đầu chơi</button>
+</section>
+
+<section id="screen-game" class="hidden" aria-live="polite">
+<div class="hud">
+<span>⭐ Điểm: <b id="hud-score">0</b></span>
+<span>🔥 Combo ×<b id="hud-combo">1</b></span>
+<span>❤️ <b id="hud-lives">3</b></span>
+<span>🎚️ Cấp <b id="hud-level">1</b>/5</span>
+<span>⏱️ <b id="hud-time">90</b>s</span>
+</div>
+<div class="bar" aria-hidden="true"><i id="timebar"></i></div>
+<div class="card" id="species-card">
+<div class="emoji" id="sp-emoji" aria-hidden="true">🦋</div>
+<p class="name" id="sp-name">—</p>
+<p class="latin" id="sp-latin">—</p>
+<p class="hint" id="sp-hint">—</p>
+<p class="fact" id="sp-fact"></p>
+</div>
+<div class="choices">
+<button class="b1" data-habitat="tram">🌳 Rừng tràm<small>phím 1</small></button>
+<button class="b2" data-habitat="lua">🌾 Đồng lúa<small>phím 2</small></button>
+<button class="b3" data-habitat="song">🌊 Sông nước<small>phím 3</small></button>
+</div>
+</section>
+
+<section id="screen-end" class="card hidden">
+<div class="emoji" id="end-emoji" aria-hidden="true">🏆</div>
+<p class="name" id="end-title">—</p>
+<p class="hint" id="end-detail">—</p>
+<p class="hint" id="best-end"></p>
+<button class="primary" id="btn-again">↻ Chơi lại</button>
+</section>
+
+<footer>Game giáo dục đa dạng sinh học ĐBSCL · chơi offline, không thu thập dữ liệu</footer>
+</main>
+
+<script>
+"use strict";
+/* === LOGIC START (pure, testable) === */
+const HABITATS = { tram: "Rừng tràm", lua: "Đồng lúa", song: "Sông nước" };
+const SPECIES = [
+  {name:"Sếu đầu đỏ", latin:"Antigone antigone", emoji:"🦩", habitat:"tram", hint:"Chim lớn, cổ dài, đầu đỏ, về đồng cỏ ngập nước mùa khô.", fact:"Sếu đầu đỏ là biểu tượng của Vườn quốc gia Tràm Chim, Đồng Tháp."},
+  {name:"Tràm", latin:"Melaleuca cajuputi", emoji:"🌳", habitat:"tram", hint:"Cây thân gỗ vỏ trắng bong từng lớp, chịu ngập phèn.", fact:"Rừng tràm lọc nước, giữ đất và là nhà của hàng trăm loài chim."},
+  {name:"Sen hồng", latin:"Nelumbo nucifera", emoji:"🪷", habitat:"tram", hint:"Hoa hồng nở trên đầm lầy, lá tròn nổi trên mặt nước.", fact:"Sen là quốc hoa Việt Nam, Đồng Tháp nổi tiếng với sen hồng."},
+  {name:"Chim bói cá", latin:"Alcedo atthis", emoji:"🐦", habitat:"song", hint:"Chim nhỏ xanh biếc, lao xuống nước bắt cá như mũi tên.", fact:"Bói cá chỉ sống nơi nước sạch, là chỉ thị sức khỏe dòng sông."},
+  {name:"Cá tra", latin:"Pangasianodon hypophthalmus", emoji:"🐟", habitat:"song", hint:"Cá da trơn lớn sống ở sông Tiền, sông Hậu.", fact:"Cá tra là mặt hàng xuất khẩu chủ lực của ĐBSCL."},
+  {name:"Lục bình", latin:"Eichhornia crassipes", emoji:"🌸", habitat:"song", hint:"Cây nổi hoa tím, trôi theo dòng kênh rạch.", fact:"Lục bình lọc nước tốt nhưng bùng phát nhanh sẽ nghẽn dòng chảy."},
+  {name:"Rùa hộp lưng đen", latin:"Cuora amboinensis", emoji:"🐢", habitat:"tram", hint:"Rùa mai gồ sống ven đầm lầy, rừng ngập nước.", fact:"Loài rùa này đang nguy cấp vì săn bắt và mất sinh cảnh."},
+  {name:"Ếch đồng", latin:"Hoplobatrachus rugulosus", emoji:"🐸", habitat:"lua", hint:"Kêu ộp ộp sau mưa, săn côn trùng trên ruộng.", fact:"Ếch đồng giúp nông dân diệt sâu hại tự nhiên, giảm thuốc trừ sâu."},
+  {name:"Chuồn chuồn kim", latin:"Agriocnemis femina", emoji:"🪰", habitat:"lua", hint:"Côn trùng mảnh, cánh trong, bay thấp trên mặt ruộng.", fact:"Chuồn chuồn ăn muỗi và rầy, là bạn của nhà nông."},
+  {name:"Bọ rùa", latin:"Coccinellidae", emoji:"🐞", habitat:"lua", hint:"Bọ nhỏ mai đỏ chấm đen, ăn rệp trên lá lúa.", fact:"Một con bọ rùa ăn hàng nghìn con rệp trong đời."},
+  {name:"Ong mật", latin:"Apis cerana", emoji:"🐝", habitat:"lua", hint:"Bay quanh hoa lúa, hoa nhãn, thụ phấn cho cây trồng.", fact:"Ong thụ phấn giúp tăng năng suất nhiều loại cây ăn trái miền Tây."},
+  {name:"Cò trắng", latin:"Ardea alba", emoji:"🕊️", habitat:"lua", hint:"Chim trắng chân dài, lội ruộng bắt cá, cua, ếch.", fact:"Cò về ruộng đông là dấu hiệu đồng ruộng còn nhiều thức ăn."},
+  {name:"Lúa mùa nổi", latin:"Oryza sativa", emoji:"🌾", habitat:"lua", hint:"Cây lương thực vươn theo con nước lũ ở vùng trũng.", fact:"Lúa nổi thích nghi với lũ ĐBSCL, thân dài tới vài mét."},
+  {name:"Điên điển", latin:"Sesbania sesban", emoji:"🌼", habitat:"song", hint:"Cây hoa vàng nở rộ ven sông mùa nước nổi.", fact:"Bông điên điển nấu canh chua là đặc sản mùa lũ miền Tây."},
+  {name:"Cá linh", latin:"Henicorhynchus siamensis", emoji:"🐠", habitat:"song", hint:"Cá nhỏ theo nước lũ từ thượng nguồn đổ về.", fact:"Mùa cá linh là mùa nước nổi, nuôi sống cả vùng ĐBSCL."},
+  {name:"Khỉ đuôi dài", latin:"Macaca fascicularis", emoji:"🐒", habitat:"tram", hint:"Sống theo bầy trong rừng ngập nước ven biển.", fact:"Khỉ đuôi dài giúp phát tán hạt giống cho rừng."},
+  {name:"Dơi quạ", latin:"Pteropus vampyrus", emoji:"🦇", habitat:"tram", hint:"Dơi ăn trái lớn, treo ngược ngủ ban ngày trong rừng.", fact:"Dơi thụ phấn hoa và phát tán hạt, giữ rừng khỏe."},
+  {name:"Bướm phượng", latin:"Papilio demoleus", emoji:"🦋", habitat:"lua", hint:"Bướm cánh vàng đen bay quanh vườn, ruộng hoa.", fact:"Bướm là chỉ thị môi trường trong lành, ít thuốc trừ sâu."},
+  {name:"Tôm càng xanh", latin:"Macrobrachium rosenbergii", emoji:"🦐", habitat:"song", hint:"Tôm càng dài xanh, sống ở sông và ruộng lúa mùa lũ.", fact:"Mô hình lúa–tôm là sinh kế bền vững ở vùng ven biển ĐBSCL."},
+  {name:"Cua đồng", latin:"Somanniathelphusa sinensis", emoji:"🦀", habitat:"lua", hint:"Đào hang bờ ruộng, bò ngang trên mặt bùn.", fact:"Cua đồng là nguyên liệu bún riêu, canh cua rau đay."},
+  {name:"Trăn đất", latin:"Python bivittatus", emoji:"🐍", habitat:"tram", hint:"Trăn lớn không độc, ẩn trong rừng tràm, đầm lầy.", fact:"Trăn đất kiểm soát chuột, bảo vệ mùa màng tự nhiên."},
+  {name:"Súng ma", latin:"Nymphaea pubescens", emoji:"💮", habitat:"tram", hint:"Hoa súng trắng nở đêm trên đầm, cọng dài ăn được.", fact:"Cọng súng là rau đặc sản của vùng Đồng Tháp Mười."},
+  {name:"Ốc bươu vàng", latin:"Pomacea canaliculata", emoji:"🐌", habitat:"song", hint:"Ốc vỏ vàng, trứng hồng bám cọc ven kênh, ăn mạ non rất nhanh.", fact:"Đây là loài ngoại lai xâm hại sống ở kênh rạch, cần kiểm soát để bảo vệ lúa."},
+  {name:"Cá thòi lòi", latin:"Periophthalmus modestus", emoji:"🦎", habitat:"song", hint:"Cá biết bò lên bãi bùn ven sông, mắt lồi trên đầu.", fact:"Thòi lòi thở bằng da và miệng, sống nửa nước nửa cạn."}
+];
+const GAME = { duration: 90, lives: 3, maxLevel: 5, correctPerLevel: 6, basePoints: 100 };
+function levelFor(correctCount){ return Math.min(GAME.maxLevel, 1 + Math.floor(correctCount / GAME.correctPerLevel)); }
+function pointsFor(combo){ return GAME.basePoints * Math.min(combo, 5); }
+function judge(species, choice){ return species.habitat === choice; }
+function shuffle(arr, rand){ const a = arr.slice(); const r = rand || Math.random;
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function makeDeck(rand){ return shuffle(SPECIES, rand); }
+function outcome(state){
+  if(state.level >= GAME.maxLevel && state.correct >= GAME.correctPerLevel*(GAME.maxLevel-1)+GAME.correctPerLevel) return "win";
+  if(state.lives <= 0) return "lose-lives";
+  if(state.timeLeft <= 0) return state.level >= GAME.maxLevel ? "win" : "lose-time";
+  return "playing";
+}
+/* === LOGIC END === */
+
+const $ = id => document.getElementById(id);
+let deck=[], idx=0, score=0, combo=1, lives=GAME.lives, correct=0, level=1, timeLeft=GAME.duration, timer=null, locked=false;
+let audioCtx=null;
+function beep(freq, dur, type){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(.15,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){/* âm thanh là tùy chọn */}
+}
+function best(){ try{ return Number(localStorage.getItem("mekong-best")||0); }catch(e){ return 0; } }
+function saveBest(v){ try{ if(v>best()) localStorage.setItem("mekong-best",String(v)); }catch(e){} }
+function show(id){ ["screen-start","screen-game","screen-end"].forEach(s=>$(s).classList.toggle("hidden",s!==id)); }
+function hud(){ $("hud-score").textContent=score; $("hud-combo").textContent=Math.min(combo,5);
+  $("hud-lives").textContent=lives; $("hud-level").textContent=level; $("hud-time").textContent=Math.max(0,Math.ceil(timeLeft));
+  $("timebar").style.width=(Math.max(0,timeLeft)/GAME.duration*100)+"%"; }
+function current(){ return deck[idx % deck.length]; }
+function renderSpecies(){
+  const sp=current(), card=$("species-card");
+  $("sp-emoji").textContent=sp.emoji; $("sp-name").textContent=sp.name;
+  $("sp-latin").textContent=sp.latin; $("sp-hint").textContent=sp.hint; $("sp-fact").textContent="";
+  card.classList.remove("pop","shake"); void card.offsetWidth; card.classList.add("pop");
+}
+function next(){ idx++; if(idx>=deck.length){ deck=makeDeck(); idx=0; } renderSpecies(); locked=false; }
+function endGame(result){
+  clearInterval(timer); saveBest(score);
+  const win = result==="win";
+  $("end-emoji").textContent = win ? "🏆" : "🌧️";
+  $("end-title").textContent = win ? "Thắng rồi! Đồng bằng yên bình 🌿" : "Hết lượt rồi, người gác!";
+  $("end-detail").textContent = (win
+    ? "Bạn đưa đủ loài về nhà và đạt cấp 5. "
+    : result==="lose-lives" ? "Ba loài bị đưa nhầm nhà. " : "Hết giờ ở cấp "+level+". ")
+    + "Điểm: "+score+" · Đúng: "+correct+" loài.";
+  $("best-end").textContent = "Kỷ lục của bạn: "+best()+" điểm";
+  beep(win?880:220,.4, win?"triangle":"sawtooth"); if(win) setTimeout(()=>beep(1320,.4,"triangle"),180);
+  show("screen-end");
+}
+function choose(habitat){
+  if(locked || $("screen-game").classList.contains("hidden")) return;
+  locked=true;
+  const sp=current();
+  if(judge(sp,habitat)){
+    score += pointsFor(combo); combo++; correct++; level=levelFor(correct);
+    $("sp-fact").textContent="✅ Đúng! "+sp.fact;
+    beep(660,.15,"triangle"); setTimeout(()=>beep(990,.15,"triangle"),90);
+  }else{
+    lives--; combo=1;
+    $("sp-fact").textContent="❌ Chưa đúng — "+sp.name+" thuộc "+HABITATS[sp.habitat]+". "+sp.fact;
+    $("species-card").classList.add("shake"); beep(196,.3,"sawtooth");
+  }
+  hud();
+  const result=outcome({level,correct,lives,timeLeft});
+  setTimeout(()=>{ if(result!=="playing") endGame(result); else next(); }, 1400);
+}
+function start(){
+  deck=makeDeck(); idx=0; score=0; combo=1; lives=GAME.lives; correct=0; level=1; timeLeft=GAME.duration; locked=false;
+  show("screen-game"); hud(); renderSpecies();
+  clearInterval(timer);
+  timer=setInterval(()=>{ timeLeft-=.25; hud();
+    if(timeLeft<=0){ const r=outcome({level,correct,lives,timeLeft}); endGame(r==="playing"?"lose-time":r); } },250);
+}
+document.querySelectorAll("[data-habitat]").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.habitat)));
+$("btn-start").addEventListener("click",start);
+$("btn-again").addEventListener("click",start);
+document.addEventListener("keydown",e=>{
+  const map={"1":"tram","2":"lua","3":"song"};
+  if(map[e.key]) choose(map[e.key]);
+  if(e.key==="Enter" && !$("screen-start").classList.contains("hidden")) start();
+  if(e.key==="Enter" && !$("screen-end").classList.contains("hidden")) start();
+});
+if(best()>0) $("best-start").textContent="Kỷ lục của bạn: "+best()+" điểm";
+</script>
+</body>
+</html>
